@@ -4,7 +4,7 @@
 
 document.addEventListener('DOMContentLoaded', () => {
     // API Configuration
-    const API_BASE = window.location.origin; // Same origin serving
+    const API_BASE = window.location.origin.startsWith('http') ? window.location.origin : 'http://127.0.0.1:8000';
 
     // Global App State
     const state = {
