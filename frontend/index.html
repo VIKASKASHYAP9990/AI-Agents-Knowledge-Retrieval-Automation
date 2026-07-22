@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Scholarship Finder - Smart Funding Dashboard</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Main Style Sheet -->
+    <link rel="stylesheet" href="/frontend/styles.css">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <i class="fa-solid fa-graduation-cap logo-icon"></i>
+                    <span>ScholarAI</span>
+                </div>
+            </div>
+            
+            <nav class="sidebar-nav">
+                <ul>
+                    <li class="nav-item active" data-target="dashboard-view">
+                        <i class="fa-solid fa-chart-pie"></i>
+                        <span>Dashboard</span>
+                    </li>
+                    <li class="nav-item" data-target="browse-view">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                        <span>Browse Scholarships</span>
+                    </li>
+                    <li class="nav-item" data-target="recommend-view">
+                        <i class="fa-solid fa-brain"></i>
+                        <span>AI Matchmaker</span>
+                    </li>
+                    <li class="nav-item" data-target="deadlines-view">
+                        <i class="fa-solid fa-calendar-days"></i>
+                        <span>Deadlines Tracker</span>
+                    </li>
+                    <li class="nav-item" data-target="ingest-view">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i>
+                        <span>AI Ingestion</span>
+                    </li>
+                </ul>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="api-status" id="api-status-badge">
+                    <span class="status-indicator yellow"></span>
+                    <span class="status-text">Checking AI Engine...</span>
+                </div>
+                <div class="version-tag">v1.0.0</div>
+            </div>
+        </aside>
+
+        <!-- Main Body -->
+        <main class="main-content">
+            <!-- Header -->
+            <header class="app-header">
+                <div class="header-search">
+                    <i class="fa-solid fa-magnifying-glass search-icon-header"></i>
+                    <input type="text" id="global-search" placeholder="Quick search scholarships...">
+                </div>
+                <div class="header-profile">
+                    <div class="gemini-status-indicator" title="Configure your Gemini API key in the backend .env file">
+                        <i class="fa-solid fa-microchip"></i>
+                        <span id="gemini-status-text">LLM Fallback</span>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Views Container -->
+            <div class="view-wrapper">
+                
+                <!-- 1. DASHBOARD VIEW -->
+                <div class="view-container active" id="dashboard-view">
+                    <div class="view-header">
+                        <h1>Dashboard & Analytics</h1>
+                        <p class="subtitle">Real-time breakdown of public scholarship data & upcoming opportunities.</p>
+                    </div>
+
+                    <!-- Statistics Cards -->
+                    <div class="stats-grid">
+                        <div class="stat-card card-glow-blue">
+                            <div class="stat-icon bg-blue"><i class="fa-solid fa-award"></i></div>
+                            <div class="stat-info">
+                                <span class="stat-label">Total Scholarships</span>
+                                <span class="stat-val" id="stat-total-count">0</span>
+                            </div>
+                        </div>
+                        <div class="stat-card card-glow-green">
+                            <div class="stat-icon bg-green"><i class="fa-solid fa-dollar-sign"></i></div>
+                            <div class="stat-info">
+                                <span class="stat-label">Total Available Funding</span>
+                                <span class="stat-val" id="stat-total-funding">$0</span>
+                            </div>
+                        </div>
+                        <div class="stat-card card-glow-purple">
+                            <div class="stat-icon bg-purple"><i class="fa-solid fa-calculator"></i></div>
+                            <div class="stat-info">
+                                <span class="stat-label">Average Award Value</span>
+                                <span class="stat-val" id="stat-avg-funding">$0</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Charts Row -->
+                    <div class="charts-row">
+                        <div class="chart-card">
+                            <h3>Funding Allocation by Category</h3>
+                            <div class="chart-container">
+                                <canvas id="categoryChart"></canvas>
+                            </div>
+                        </div>
+                        <div class="chart-card">
+                            <h3>Scholarship Distribution by Student Level</h3>
+                            <div class="chart-container2">
+                                <canvas id="educationChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Deadlines and Ingest Shortcut -->
+                    <div class="dashboard-bottom-grid">
+                        <div class="dashboard-panel">
+                            <div class="panel-header">
+                                <h3>Critical Upcoming Deadlines</h3>
+                                <button class="btn-text" id="go-to-deadlines-btn">View All</button>
+                            </div>
+                            <div class="panel-body">
+                                <div class="upcoming-deadlines-list" id="dashboard-deadlines-list">
+                                    <div class="loading-spinner"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="dashboard-panel promo-panel">
+                            <div class="promo-content">
+                                <div class="promo-icon"><i class="fa-solid fa-wand-magic-sparkles"></i></div>
+                                <h3>Found a scholarship website?</h3>
+                                <p>Don't waste time typing out eligibility fields. Copy the text or paste the link, and our AI engine will organize it into our database instantly.</p>
+                                <button class="btn btn-primary" id="dashboard-ingest-btn">Try AI Ingestion</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. BROWSE SCHOLARSHIPS VIEW -->
+                <div class="view-container" id="browse-view">
+                    <div class="view-header">
+                        <h1>Browse Scholarships</h1>
+                        <p class="subtitle">Search, filter, and review details of indexed academic funds.</p>
+                    </div>
+
+                    <div class="browse-layout">
+                        <!-- Filters Sidebar -->
+                        <aside class="filters-sidebar">
+                            <div class="filter-group-header">
+                                <h3><i class="fa-solid fa-filter"></i> Filters</h3>
+                                <button class="btn-reset" id="btn-clear-filters">Reset All</button>
+                            </div>
+                            
+                            <!-- Search -->
+                            <div class="filter-item">
+                                <label for="filter-search">Keyword Search</label>
+                                <input type="text" id="filter-search" class="filter-input" placeholder="Title, provider, etc...">
+                            </div>
+
+                            <!-- Education level -->
+                            <div class="filter-item">
+                                <label for="filter-education">Education Level</label>
+                                <select id="filter-education" class="filter-input">
+                                    <option value="">All Levels</option>
+                                    <option value="High School">High School</option>
+                                    <option value="Undergraduate">Undergraduate</option>
+                                    <option value="Graduate">Graduate</option>
+                                </select>
+                            </div>
+
+                            <!-- Category -->
+                            <div class="filter-item">
+                                <label for="filter-category">Funding Type</label>
+                                <select id="filter-category" class="filter-input">
+                                    <option value="">All Categories</option>
+                                    <option value="STEM">STEM</option>
+                                    <option value="Need-based">Need-based</option>
+                                    <option value="Merit-based">Merit-based</option>
+                                    <option value="Minority">Minority</option>
+                                </select>
+                            </div>
+
+                            <!-- Location / State -->
+                            <div class="filter-item">
+                                <label for="filter-location">State / Region</label>
+                                <input type="text" id="filter-location" class="filter-input" placeholder="e.g. California, Texas">
+                            </div>
+
+                            <!-- Minimum Amount -->
+                            <div class="filter-item">
+                                <label for="filter-amount">Min Funding Value ($)</label>
+                                <input type="number" id="filter-amount" class="filter-input" placeholder="e.g. 5000">
+                            </div>
+
+                            <!-- Max Income Ceiling -->
+                            <div class="filter-item">
+                                <label for="filter-income">Max Household Income ($)</label>
+                                <input type="number" id="filter-income" class="filter-input" placeholder="e.g. 60000">
+                                <small class="filter-hint">Shows scholarships you qualify for if your income is under this limit.</small>
+                            </div>
+                        </aside>
+
+                        <!-- Scholarships List -->
+                        <div class="browse-results-panel">
+                            <div class="results-header">
+                                <span class="results-count" id="results-count-text">0 scholarships found</span>
+                                <div class="sort-selector">
+                                    <label for="results-sort">Sort by</label>
+                                    <select id="results-sort">
+                                        <option value="deadline">Deadline (Soonest)</option>
+                                        <option value="amount_desc">Amount (Highest)</option>
+                                        <option value="amount_asc">Amount (Lowest)</option>
+                                        <option value="title">Alphabetical</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="scholarships-grid" id="scholarships-container">
+                                <!-- Cards injected by JavaScript -->
+                                <div class="loading-spinner"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. AI RECOMMENDATION ENGINE VIEW -->
+                <div class="view-container" id="recommend-view">
+                    <div class="view-header">
+                        <h1>AI Matchmaker</h1>
+                        <p class="subtitle">Build your student profile to evaluate scholarship fits and generate custom task checklists using AI.</p>
+                    </div>
+
+                    <div class="recommend-grid">
+                        <!-- Profile Form -->
+                        <div class="glass-form-card">
+                            <h3><i class="fa-solid fa-user-graduate"></i> My Academic Profile</h3>
+                            <form id="profile-matcher-form">
+                                <div class="form-row">
+                                    <div class="form-group col-12">
+                                        <label for="profile-name">Full Name</label>
+                                        <input type="text" id="profile-name" required placeholder="Jane Doe">
+                                    </div>
+                                </div>
+
+                                <div class="form-row">
+                                    <div class="form-group col-6">
+                                        <label for="profile-education">Education Level</label>
+                                        <select id="profile-education" required>
+                                            <option value="High School">High School Senior</option>
+                                            <option value="Undergraduate" selected>Undergraduate Student</option>
+                                            <option value="Graduate">Graduate (Master's / Ph.D.)</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-group col-6">
+                                        <label for="profile-gpa">Current GPA (out of 4.0)</label>
+                                        <input type="number" id="profile-gpa" min="0" max="4.0" step="0.01" required placeholder="3.50">
+                                    </div>
+                                </div>
+
+                                <div class="form-row">
+                                    <div class="form-group col-6">
+                                        <label for="profile-major">Field of Study / Major</label>
+                                        <input type="text" id="profile-major" placeholder="e.g. Computer Science">
+                                    </div>
+                                    <div class="form-group col-6">
+                                        <label for="profile-state">State of Residence</label>
+                                        <input type="text" id="profile-state" required placeholder="e.g. California">
+                                    </div>
+                                </div>
+
+                                <div class="form-row">
+                                    <div class="form-group col-12">
+                                        <label for="profile-income">Annual Household Income ($)</label>
+                                        <input type="number" id="profile-income" placeholder="e.g. 45000">
+                                    </div>
+                                </div>
+
+                                <div class="form-row">
+                                    <div class="form-group col-12">
+                                        <label for="profile-interests">Interests, Skills, or Demographics</label>
+                                        <input type="text" id="profile-interests" placeholder="e.g. STEM, leadership, minority, community service">
+                                        <small class="form-hint">Separate keywords with commas. Helps the AI identify niche awards.</small>
+                                    </div>
+                                </div>
+
+                                <button type="submit" class="btn btn-primary btn-block btn-glow-purple" id="btn-submit-profile">
+                                    <i class="fa-solid fa-wand-magic-sparkles"></i> Find Match Recommendations
+                                </button>
+                            </form>
+                        </div>
+
+                        <!-- Recommendations Results Panel -->
+                        <div class="recommendations-results-panel">
+                            <h3><i class="fa-solid fa-list-check"></i> AI Tailored Recommendations</h3>
+                            <div class="recommendations-content-area" id="recommendations-results-container">
+                                <div class="empty-state">
+                                    <i class="fa-solid fa-brain-circuit empty-icon"></i>
+                                    <h4>No Recommendations Yet</h4>
+                                    <p>Fill out your academic profile on the left and click "Find Match Recommendations". The system will pre-filter the database and use Gemini to rank fits and draft specialized checklists.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4. DEADLINES TRACKER VIEW -->
+                <div class="view-container" id="deadlines-view">
+                    <div class="view-header">
+                        <h1>Deadlines Tracker</h1>
+                        <p class="subtitle">Keep track of upcoming application dates and organize submission windows.</p>
+                    </div>
+
+                    <div class="deadlines-layout">
+                        <div class="deadlines-timeline-card">
+                            <h3>Submission Timeline</h3>
+                            <div class="timeline-container" id="timeline-container">
+                                <!-- Timelines items dynamically loaded -->
+                                <div class="loading-spinner"></div>
+                            </div>
+                        </div>
+
+                        <div class="glass-form-card reminder-card">
+                            <h3><i class="fa-solid fa-bell"></i> Set Deadline Alert</h3>
+                            <p class="card-desc">Receive email digests for scholarships closing soon that match your profile.</p>
+                            <form id="reminder-subscription-form">
+                                <div class="form-group">
+                                    <label for="reminder-email">Email Address</label>
+                                    <input type="email" id="reminder-email" required placeholder="student@example.edu">
+                                </div>
+                                <div class="form-group">
+                                    <label for="reminder-advance">Alert Frequency</label>
+                                    <select id="reminder-advance">
+                                        <option value="7">7 Days before deadline</option>
+                                        <option value="14" selected>14 Days before deadline</option>
+                                        <option value="30">30 Days before deadline</option>
+                                    </select>
+                                </div>
+                                <button type="submit" class="btn btn-secondary btn-block">
+                                    <i class="fa-solid fa-paper-plane"></i> Subscribe to Alerts
+                                </button>
+                            </form>
+                            <div id="subscription-success-msg" class="alert-success-hidden">
+                                <i class="fa-solid fa-circle-check"></i> Alerts scheduled! You will receive email reminders.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 5. DATA INGESTION VIEW -->
+                <div class="view-container" id="ingest-view">
+                    <div class="view-header">
+                        <h1>AI Scholarship Ingestion</h1>
+                        <p class="subtitle">Extract unstructured web data into structured fields automatically using Gemini.</p>
+                    </div>
+
+                    <div class="ingest-layout">
+                        <!-- Input Box -->
+                        <div class="glass-form-card ingest-form">
+                            <h3><i class="fa-solid fa-paste"></i> Unstructured Source Ingestion</h3>
+                            <p class="card-desc">Paste raw copied text from a scholarship website, or enter the URL of the webpage to scrape and parse details.</p>
+                            
+                            <form id="ingest-form">
+                                <div class="form-group">
+                                    <label for="ingest-source-url">Source URL (Optional)</label>
+                                    <input type="url" id="ingest-source-url" placeholder="https://example.com/scholarship-details">
+                                    <small class="form-hint">Provide the URL. The system will attempt to scrape and compile the webpage directly.</small>
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="ingest-raw-text">Raw Web Content / Copy-Pasted Text</label>
+                                    <textarea id="ingest-raw-text" rows="12" placeholder="Paste scholarship page content, eligibility descriptions, application steps, and deadlines here..."></textarea>
+                                    <small class="form-hint">Required if Source URL is empty. Paste full tables or paragraphs.</small>
+                                </div>
+
+                                <div class="form-checkbox">
+                                    <input type="checkbox" id="ingest-save-db" checked>
+                                    <label for="ingest-save-db">Save directly to database upon extraction</label>
+                                </div>
+
+                                <button type="submit" class="btn btn-primary btn-block btn-glow-blue" id="btn-ingest-submit">
+                                    <i class="fa-solid fa-microchip"></i> Extract Structured Fields
+                                </button>
+                            </form>
+                        </div>
+
+                        <!-- Extracted Preview Panel -->
+                        <div class="extracted-preview-panel">
+                            <h3><i class="fa-solid fa-rectangle-list"></i> Extraction Preview</h3>
+                            <div class="preview-content-area" id="ingest-preview-container">
+                                <div class="empty-state">
+                                    <i class="fa-solid fa-database-arrow-up empty-icon"></i>
+                                    <h4>Awaiting Data Source</h4>
+                                    <p>Submit unstructured text or a URL on the left. The AI model will process it and return a detailed, clean structure of parsed database fields.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- Scholarship Details Modal -->
+    <div class="modal-overlay" id="details-modal">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h2 id="modal-title">Scholarship Title</h2>
+                <button class="modal-close-btn" id="modal-close"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body">
+                <div class="modal-kpi-row">
+                    <div class="modal-kpi">
+                        <span class="m-kpi-lbl">Amount</span>
+                        <span class="m-kpi-val" id="modal-amount">$0</span>
+                    </div>
+                    <div class="modal-kpi">
+                        <span class="m-kpi-lbl">Deadline</span>
+                        <span class="m-kpi-val" id="modal-deadline">TBD</span>
+                    </div>
+                    <div class="modal-kpi">
+                        <span class="m-kpi-lbl">Location</span>
+                        <span class="m-kpi-val" id="modal-location">National</span>
+                    </div>
+                </div>
+
+                <div class="modal-meta-row">
+                    <span class="badge" id="modal-category">Category</span>
+                    <span class="badge" id="modal-level">Level</span>
+                    <span class="badge-outline" id="modal-provider">Provider</span>
+                </div>
+
+                <div class="modal-section-grid">
+                    <div class="modal-sec">
+                        <h4>Description</h4>
+                        <p id="modal-desc">Detailed text...</p>
+                    </div>
+                    
+                    <div class="modal-sec">
+                        <h4>Eligibility Criteria</h4>
+                        <div class="formatted-text" id="modal-eligibility">Eligibility details...</div>
+                    </div>
+
+                    <div class="modal-sec">
+                        <h4>Application Steps</h4>
+                        <div class="formatted-text" id="modal-steps">Steps to follow...</div>
+                    </div>
+
+                    <div class="modal-sec">
+                        <h4>Required Documentation</h4>
+                        <p id="modal-documents">Documents...</p>
+                    </div>
+                    
+                    <div class="modal-sec bg-ai-summary" id="modal-ai-summary-sec">
+                        <h4><i class="fa-solid fa-wand-magic-sparkles"></i> AI Summary</h4>
+                        <p id="modal-ai-summary">AI commentary...</p>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <a href="#" target="_blank" class="btn btn-primary" id="modal-apply-btn">
+                    Apply on Official Site <i class="fa-solid fa-up-right-from-square"></i>
+                </a>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Toast Notification -->
+    <div class="toast-container" id="toast-container"></div>
+
+    <!-- Script Entrypoint -->
+    <script src="/frontend/app.js"></script>
+</body>
+</html>
